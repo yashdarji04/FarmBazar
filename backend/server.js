@@ -140,14 +140,16 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {});
 });
 
-// Keep-Alive Service to prevent Render free instance from spinning down (sleeping)
+// Keep-Alive Service: Optional self-ping to keep service warm if ENABLE_KEEP_ALIVE=true.
+// Note: When running on Render free tier (750 hours/month quota), leaving this off lets the
+// instance sleep during inactivity so the monthly 750 free hours quota is not exhausted.
 const setupKeepAlive = () => {
   const serviceUrl =
     process.env.RENDER_EXTERNAL_URL ||
     process.env.SERVER_URL ||
     (process.env.NODE_ENV === 'production' ? 'https://farmbazar-backend-lpu4.onrender.com' : null);
 
-  if (serviceUrl && !process.env.VERCEL) {
+  if (process.env.ENABLE_KEEP_ALIVE === 'true' && serviceUrl && !process.env.VERCEL) {
     const PING_INTERVAL = 14 * 60 * 1000; // 14 minutes (Render spins down after 15 min)
     setInterval(() => {
       try {

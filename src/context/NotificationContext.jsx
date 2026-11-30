@@ -113,8 +113,17 @@ export function NotificationProvider({ children }) {
             ? 'https://farmbazar-backend-lpu4.onrender.com'
             : 'http://localhost:5001'));
 
-    const socket = io(socketUrl);
+    const socket = io(socketUrl, {
+      reconnectionAttempts: 3,
+      reconnectionDelay: 5000,
+      timeout: 8000,
+      autoConnect: true,
+    });
     socketRef.current = socket;
+
+    socket.on('connect_error', () => {
+      // Gracefully handle unavailable websocket server without crashing UI
+    });
 
     socket.on('connect', () => {
       socket.emit('join', user._id);
