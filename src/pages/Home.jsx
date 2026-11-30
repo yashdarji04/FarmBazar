@@ -106,7 +106,9 @@ export default function Home() {
     const fetchFeatured = async () => {
       try {
         const res = await api.get('/products?limit=6');
-        setFeatured(res.data.data.products || res.data.data || []);
+        const prodData = res.data;
+        const list = prodData?.data?.products || prodData?.data || (Array.isArray(prodData) ? prodData : []);
+        setFeatured(list);
       } catch (error) {
         console.error('Error fetching featured products', error);
       } finally {
@@ -410,6 +412,10 @@ export default function Home() {
                         <img
                           src={product.images?.[0] || 'https://via.placeholder.com/400x300'}
                           alt={product.name}
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&auto=format&fit=crop&q=80';
+                          }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                         <div className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur-md text-[11px] font-bold text-emerald-800 dark:text-emerald-300 shadow-sm">

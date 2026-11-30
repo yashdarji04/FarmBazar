@@ -105,13 +105,16 @@ export function NotificationProvider({ children }) {
 
     fetchNotifications();
 
-    const socketUrl =
-      import.meta.env.VITE_SOCKET_URL ||
-      (import.meta.env.VITE_API_URL
-        ? import.meta.env.VITE_API_URL.replace(/\/api$/, '')
-        : (import.meta.env.MODE === 'production'
-            ? 'https://farmbazar-backend-lpu4.onrender.com'
-            : 'http://localhost:5001'));
+    const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const rawSocketUrl = import.meta.env.VITE_SOCKET_URL;
+    const socketUrl = rawSocketUrl && !rawSocketUrl.includes('onrender.com')
+      ? rawSocketUrl
+      : (isLocal ? 'http://localhost:5001' : null);
+
+    if (!socketUrl) {
+      // In serverless deployment without dedicated WebSocket server, HTTP notifications are used
+      return;
+    }
 
     const socket = io(socketUrl, {
       reconnectionAttempts: 3,

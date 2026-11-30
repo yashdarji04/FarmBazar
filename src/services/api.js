@@ -3,8 +3,23 @@ import { getSessionUser, clearSessionUser } from './authStorage';
 
 // In local dev: Vite proxy forwards /api/* → localhost:5001
 // In production on Vercel: Vercel routes /api/* → backend/server.js
-// Custom endpoint can be configured via VITE_API_URL
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+// On live web hosts (e.g. *.vercel.app or custom domain), always route to relative /api
+// so requests never hit dormant, suspended, or unauthenticated third-party backends (Render).
+const getApiBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return '/api';
+    }
+  }
+  const raw = (import.meta.env.VITE_API_URL || '').trim();
+  if (raw && !raw.includes('onrender.com')) {
+    return raw;
+  }
+  return '/api';
+};
+
+const API_URL = getApiBaseUrl();
 
 const api = axios.create({
   baseURL: API_URL,
@@ -19,6 +34,16 @@ const api = axios.create({
 // other — see services/authStorage.js for why.
 api.interceptors.request.use(
   (config) => {
+    // If running in browser on a production domain, enforce relative /api
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      if (host && host !== 'localhost' && host !== '127.0.0.1') {
+        if (!config.baseURL || config.baseURL.includes('onrender.com') || config.baseURL.includes('localhost')) {
+          config.baseURL = '/api';
+        }
+      }
+    }
+
     // Prevent accidental double "/api" prefixing when baseURL already includes /api
     if (config.url) {
       if (config.url === '/api') {

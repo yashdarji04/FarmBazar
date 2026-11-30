@@ -40,16 +40,22 @@ export default function Products() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [prodRes, catRes] = await Promise.all([
+        const [prodRes, catRes] = await Promise.allSettled([
           api.get('/products?limit=100'),
           api.get('/categories')
         ]);
-        setProducts(prodRes.data.data.products || prodRes.data.data || []);
-        const dbCategories = catRes.data.data || [];
-        setCategories([ALL_PRODUCE, ...dbCategories]);
-        setLoading(false);
+        if (prodRes.status === 'fulfilled') {
+          const prodData = prodRes.value.data;
+          const list = prodData?.data?.products || prodData?.data || (Array.isArray(prodData) ? prodData : []);
+          setProducts(list);
+        }
+        if (catRes.status === 'fulfilled') {
+          const dbCategories = catRes.value.data?.data || [];
+          setCategories([ALL_PRODUCE, ...dbCategories]);
+        }
       } catch (error) {
         console.error('Error fetching data:', error);
+      } finally {
         setLoading(false);
       }
     };
@@ -272,6 +278,10 @@ export default function Products() {
                       <img
                         src={product.images?.[0] || 'https://via.placeholder.com/400x300'}
                         alt={product.name}
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&auto=format&fit=crop&q=80';
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur-md text-[10px] font-bold text-emerald-800 dark:text-emerald-300 shadow-sm">

@@ -272,6 +272,10 @@ export default function ProductDetails() {
                 <img
                   src={allImages[selectedImage] || allImages[0]}
                   alt={product.name}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&auto=format&fit=crop&q=80';
+                  }}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md">
